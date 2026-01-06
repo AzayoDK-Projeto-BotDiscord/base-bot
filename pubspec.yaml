@@ -12,6 +12,7 @@ dependencies:
   nyxx: ^6.7.0
   nyxx_commands: ^6.0.5
   dotenv: ^4.2.0
+  auric: ^0.0.4-alpha
 
 dev_dependencies:
   lints: ^6.0.0

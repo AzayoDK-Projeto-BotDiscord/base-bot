@@ -6,7 +6,7 @@ import 'package:nyxx_commands/nyxx_commands.dart';
 class CustomBot {
   NyxxGateway? client;
 
-  Future<void> initialize() async {
+  Future<NyxxGateway> initialize() async {
     final token = await CustomEnv.get<String>(key: 'DISCORD_TOKEN');
     final guild = await CustomEnv.get<int>(key: 'DISCORD_GUILD');
     final intents =
@@ -37,7 +37,6 @@ class CustomBot {
         plugins: [logging, cliIntegration, commands],
       ),
     );
-    final user = await client?.users.fetchCurrentUser();
-    print('${user?.username} was connected.');
+    return client!;
   }
 }
