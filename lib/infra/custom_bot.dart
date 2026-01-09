@@ -1,4 +1,5 @@
 import 'package:base_bot/commands/commands.dart';
+import 'package:base_bot/globals.dart';
 import 'package:base_bot/utils/custom_env.dart';
 import 'package:nyxx/nyxx.dart';
 import 'package:nyxx_commands/nyxx_commands.dart';
@@ -37,6 +38,10 @@ class CustomBot {
         plugins: [logging, cliIntegration, commands],
       ),
     );
+
+    // Seta o client global para uso em outros lugares
+    globalClient = client;
+
     final user = await client?.users.fetchCurrentUser();
     print('${user?.username} was connected.');
   }

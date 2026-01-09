@@ -1,0 +1,67 @@
+import 'dart:convert';
+
+import 'package:base_bot/src/models/track_model.dart';
+import 'package:base_bot/utils/custom_env.dart';
+import 'package:http/http.dart' as http;
+
+class ApiService {
+  String? _token;
+  String? _baseUrl;
+
+  Future<String> get baseUrl async {
+    _baseUrl ??= await CustomEnv.get<String>(key: 'API_URL');
+    return _baseUrl!;
+  }
+
+  Future<bool> login(String email, String password) async {
+    final uri = Uri.parse('${await baseUrl}/login');
+
+    try {
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({"email": email, "password": password}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        _token = data['token'];
+        print('Login Realizado!');
+        return true;
+      } else {
+        print('Erro no login: ${response.body}');
+        return false;
+      }
+    } catch (e) {
+      print('Erro no login: $e');
+      return false;
+    }
+  }
+
+  Future<void> enviarMusica(TrackModel track) async {
+    if (_token == null) {
+      print('Você precisa fazer login antes de enviar dados!');
+      return;
+    }
+
+    final uri = Uri.parse('${await baseUrl}/music/history');
+    try {
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $_token',
+        },
+        body: jsonEncode(track.toJson()),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        print('Musica enviada com sucesso: ${track.name}');
+      } else {
+        print('Falha ao enviar: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      print('Erro ao enviar musica: $e');
+    }
+  }
+}
