@@ -1,5 +1,8 @@
 import 'package:base_bot/globals.dart';
+import 'package:base_bot/infra/dependency_injector/injector.dart';
 import 'package:base_bot/infra/lavalink/lavalink_config.dart';
+import 'package:base_bot/src/models/track_model.dart';
+import 'package:base_bot/src/services/api_service.dart';
 import 'package:base_bot/src/services/embed_service.dart';
 import 'package:base_bot/src/services/inactivity_service.dart';
 import 'package:base_bot/src/services/queue_service.dart';
@@ -126,6 +129,9 @@ class LavalinkManager {
       _queueService.setCurrentTrack(guildId, track);
       print('[Lavalink] Tocando: ${track.title}');
 
+      // Envia para o banco de dados quando a música começa a tocar
+      _enviarParaBancoDeDados(guildId);
+
       // Envia embed de "Now Playing"
       final channelId = _voiceService.getTextChannel(guildId);
       if (channelId != null) {
@@ -151,7 +157,11 @@ class LavalinkManager {
   }
 
   /// Busca e toca uma música (ou adiciona à fila)
-  Future<Map<String, dynamic>?> play(Snowflake guildId, String query) async {
+  Future<Map<String, dynamic>?> play(
+    Snowflake guildId,
+    String query, {
+    Snowflake? requestedBy,
+  }) async {
     final data = await _restService.loadTracks(query);
     if (data == null) return null;
 
@@ -164,12 +174,12 @@ class LavalinkManager {
     switch (loadType) {
       case 'track':
       case 'short':
-        track = Track.fromMap(data['data']);
+        track = Track.fromMap(data['data'], requestedBy: requestedBy);
         break;
 
       case 'search':
         if ((data['data'] as List).isNotEmpty) {
-          track = Track.fromMap(data['data'][0]);
+          track = Track.fromMap(data['data'][0], requestedBy: requestedBy);
         }
         break;
 
@@ -180,11 +190,14 @@ class LavalinkManager {
           playlistName = data['data']['info']['name'];
           playlistCount = tracks.length;
 
-          track = Track.fromMap(tracks[0]);
+          track = Track.fromMap(tracks[0], requestedBy: requestedBy);
 
           // Adiciona o resto da playlist à fila
           for (int i = 1; i < tracks.length; i++) {
-            _queueService.addToQueue(guildId, Track.fromMap(tracks[i]));
+            _queueService.addToQueue(
+              guildId,
+              Track.fromMap(tracks[i], requestedBy: requestedBy),
+            );
           }
           print(
             '[Lavalink] Playlist "$playlistName" carregada: $playlistCount músicas',
@@ -275,4 +288,30 @@ class LavalinkManager {
 
   /// Serviço de embeds
   EmbedService get embedService => _embedService;
+
+  /// Envia os dados da música atual para o banco de dados
+  Future<void> _enviarParaBancoDeDados(Snowflake guildId) async {
+    final currentTrack = _queueService.getCurrentTrack(guildId);
+    if (currentTrack == null) return;
+
+    // Pega o membro que solicitou a música (se disponível)
+    final requestedBy = currentTrack.requestedBy;
+    if (requestedBy == null) {
+      print('[Lavalink] Track sem requestedBy, não será enviada ao banco.');
+      return;
+    }
+
+    try {
+      final api = Injects.initialize().get<ApiService>();
+      final musica = TrackModel(
+        name: currentTrack.title,
+        idUserDiscord: requestedBy.toString(),
+        idDiscordServer: guildId.toString(),
+        url: currentTrack.uri ?? '',
+      );
+      await api.enviarMusica(musica);
+    } catch (e) {
+      print('[Lavalink] Erro ao enviar ao banco de dados: $e');
+    }
+  }
 }

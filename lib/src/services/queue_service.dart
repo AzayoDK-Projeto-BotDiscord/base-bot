@@ -4,8 +4,9 @@ import 'package:nyxx/nyxx.dart';
 class Track {
   final String encoded;
   final Map<String, dynamic> info;
+  final Snowflake? requestedBy;
 
-  Track({required this.encoded, required this.info});
+  Track({required this.encoded, required this.info, this.requestedBy});
 
   String get title => info['title'] ?? 'Desconhecido';
   String get author => info['author'] ?? 'Desconhecido';
@@ -20,15 +21,30 @@ class Track {
     return '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
   }
 
-  Map<String, dynamic> toMap() => {'encoded': encoded, 'info': info};
+  Map<String, dynamic> toMap() => {
+    'encoded': encoded,
+    'info': info,
+    'requestedBy': requestedBy?.toString(),
+  };
 
-  factory Track.fromMap(Map<String, dynamic> map) {
-    return Track(encoded: map['encoded'], info: map['info']);
+  factory Track.fromMap(Map<String, dynamic> map, {Snowflake? requestedBy}) {
+    return Track(
+      encoded: map['encoded'],
+      info: map['info'],
+      requestedBy: requestedBy,
+    );
   }
 
   /// Cria uma Track a partir de um Map de info (usado quando só temos o info)
-  factory Track.fromInfo(Map<String, dynamic> infoMap) {
-    return Track(encoded: infoMap['encoded'] ?? '', info: infoMap);
+  factory Track.fromInfo(
+    Map<String, dynamic> infoMap, {
+    Snowflake? requestedBy,
+  }) {
+    return Track(
+      encoded: infoMap['encoded'] ?? '',
+      info: infoMap,
+      requestedBy: requestedBy,
+    );
   }
 }
 

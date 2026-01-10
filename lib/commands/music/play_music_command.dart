@@ -1,7 +1,4 @@
 import 'package:base_bot/globals.dart';
-import 'package:base_bot/infra/dependency_injector/injector.dart';
-import 'package:base_bot/src/models/track_model.dart';
-import 'package:base_bot/src/services/api_service.dart';
 import 'package:base_bot/src/services/queue_service.dart';
 import 'package:nyxx/nyxx.dart';
 import 'package:nyxx_commands/nyxx_commands.dart';
@@ -65,8 +62,12 @@ class PlayMusicCommand {
           guild.id,
         );
 
-        // Manda o Lavalink tocar a música
-        final trackInfo = await globalLavalinkManager!.play(guild.id, busca);
+        // Manda o Lavalink tocar a música (passa o ID do membro que solicitou)
+        final trackInfo = await globalLavalinkManager!.play(
+          guild.id,
+          busca,
+          requestedBy: member.id,
+        );
 
         if (trackInfo != null) {
           final embedService = globalLavalinkManager!.embedService;
@@ -98,14 +99,8 @@ class PlayMusicCommand {
             );
             await context.channel.sendMessage(MessageBuilder(embeds: [embed]));
           }
-          // Se não estava tocando, o embed "Now Playing" já é enviado automaticamente pelo manager
-
-          // Envia a música tocada para o banco de dados
-          _enviarParaBancoDeDados(
-            trackInfo: trackInfo,
-            memberId: member.id,
-            guildId: guild.id,
-          );
+          // O envio para o banco de dados agora é feito no LavalinkManager
+          // quando a música realmente começa a tocar (TrackStartEvent)
         } else {
           await context.channel.sendMessage(
             MessageBuilder(
@@ -121,24 +116,4 @@ class PlayMusicCommand {
       }
     }),
   );
-
-  /// Envia os dados da música para o banco de dados
-  Future<void> _enviarParaBancoDeDados({
-    required Map<String, dynamic> trackInfo,
-    required Snowflake memberId,
-    required Snowflake guildId,
-  }) async {
-    try {
-      final api = Injects.initialize().get<ApiService>();
-      final musica = TrackModel(
-        name: trackInfo['title'] ?? 'Desconhecido',
-        idUserDiscord: memberId.toString(),
-        idDiscordServer: guildId.toString(),
-        url: trackInfo['uri'] ?? '',
-      );
-      await api.enviarMusica(musica);
-    } catch (e) {
-      print('Erro ao enviar ao banco de dados: $e');
-    }
-  }
 }
