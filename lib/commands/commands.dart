@@ -1,3 +1,4 @@
+import 'package:base_bot/commands/account/link_account_command.dart';
 import 'package:base_bot/commands/music/history_music_command.dart';
 import 'package:base_bot/commands/music/pause_music_command.dart';
 import 'package:base_bot/commands/music/play_music_command.dart';
@@ -20,5 +21,6 @@ List<ChatCommand> getAllSlashCommands() {
     SkipMusicCommand().command,
     StopMusicCommand().command,
     HistoryMusicCommand().command,
+    LinkAccountCommand().command,
   ];
 }
