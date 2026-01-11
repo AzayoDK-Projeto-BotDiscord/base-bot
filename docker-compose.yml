@@ -1,0 +1,40 @@
+services:
+  bot:
+    build: .
+    container_name: discord-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    # Se preferir passar variáveis diretamente:
+    # environment:
+    #   - DISCORD_TOKEN=seu_token
+    #   - LAVALINK_HOST=lavalink
+    #   - LAVALINK_PORT=2333
+    #   - LAVALINK_PASSWORD=sua_senha
+    #   - API_URL=http://sua-api:3000
+    #   - EMAIL=seu_email
+    #   - PASSWORD=sua_senha
+    networks:
+      - bot-network
+    depends_on:
+      - lavalink
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4
+    container_name: lavalink
+    restart: unless-stopped
+    environment:
+      - SERVER_PORT=2333
+      - LAVALINK_SERVER_PASSWORD=youshallnotpass
+    volumes:
+      - ./lavalink/application.yml:/opt/Lavalink/application.yml:ro
+      - ./lavalink/plugins:/opt/Lavalink/plugins
+    networks:
+      - bot-network
+    # Descomente se quiser expor a porta externamente
+    # ports:
+    #   - "2333:2333"
+
+networks:
+  bot-network:
+    driver: bridge

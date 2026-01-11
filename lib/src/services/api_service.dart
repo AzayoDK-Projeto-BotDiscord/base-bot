@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:base_bot/src/models/history_model.dart';
 import 'package:base_bot/src/models/track_model.dart';
 import 'package:base_bot/utils/custom_env.dart';
 import 'package:http/http.dart' as http;
@@ -62,6 +63,44 @@ class ApiService {
       }
     } catch (e) {
       print('Erro ao enviar musica: $e');
+    }
+  }
+
+  Future<List<HistoryModel>> historicoMusica(
+    String userId,
+    String serverId,
+  ) async {
+    if (_token == null) {
+      print('Você precisa fazer login antes de enviar dados!');
+      return [];
+    }
+    final baseUri = Uri.parse('${await baseUrl}/music/history/userserver');
+    final uri = baseUri.replace(
+      queryParameters: {'user': userId, 'server': serverId},
+    );
+
+    try {
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $_token',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> dataList = jsonDecode(response.body);
+        return dataList.map((e) => HistoryModel.fromMap(e)).toList();
+      } else if (response.statusCode == 404) {
+        print('Nenhum histórico encontrado.');
+        return [];
+      } else {
+        print('Erro ao buscar histórico: ${response.statusCode}');
+        return [];
+      }
+    } catch (e) {
+      print('Erro na requisição: $e');
+      return [];
     }
   }
 }

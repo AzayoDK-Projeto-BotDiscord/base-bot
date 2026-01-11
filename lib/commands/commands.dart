@@ -1,3 +1,4 @@
+import 'package:base_bot/commands/music/history_music_command.dart';
 import 'package:base_bot/commands/music/pause_music_command.dart';
 import 'package:base_bot/commands/music/play_music_command.dart';
 import 'package:base_bot/commands/music/queue_music_command.dart';
@@ -18,5 +19,6 @@ List<ChatCommand> getAllSlashCommands() {
     QueueMusicCommand().command,
     SkipMusicCommand().command,
     StopMusicCommand().command,
+    HistoryMusicCommand().command,
   ];
 }
